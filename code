@@ -1,0 +1,33 @@
+# Create EKS Cluster
+
+eksctl create cluster --name=observability \
+                      --region=ap-southeast-2 \
+                      --zones=ap-southeast-2a,ap-southeast-2b \
+                      --without-nodegroup
+                  
+eksctl utils associate-iam-oidc-provider \
+    --region ap-southeast-2 \
+    --cluster observability \
+    --approve
+   
+eksctl create nodegroup --cluster=observability \
+                        --region=ap-southeast-2 \
+                        --name=observability-ng-private \
+                        --node-type=m7i-flex.large \
+                        --nodes-min=2 \
+                        --nodes-max=3 \
+                        --node-volume-size=20 \
+                        --managed \
+                        --asg-access \
+                        --external-dns-access \
+                        --full-ecr-access \
+                        --appmesh-access \
+                        --alb-ingress-access \
+                        --node-private-networking
+
+# Update ./kube/config file
+aws eks update-kubeconfig --name observability
+
+
+# Delete the EKS Cluster 
+eksctl delete cluster --name observability --region ap-southeast-2
