@@ -31,3 +31,41 @@ aws eks update-kubeconfig --name observability
 
 # Delete the EKS Cluster 
 eksctl delete cluster --name observability --region ap-southeast-2
+
+#Create IAM role and attach with ebs-csi controller service account
+
+eksctl create iamserviceaccount \
+  --cluster observability \
+  --region ap-southeast-2 \
+  --namespace kube-system \
+  --name ebs-csi-controller-sa \
+  --role-name AmazonEKS_EBS_CSI_DriverRole \
+  --attach-policy-arn arn:aws:iam::aws:policy/AmazonEBSCSIDriverPolicyV2 \
+  --approve \
+  --role-only
+
+#Install EBS CSI Driver in EKS cluster
+
+aws eks create-addon \
+  --cluster-name observability \
+  --addon-name aws-ebs-csi-driver \
+  --service-account-role-arn arn:aws:iam::624915763463:role/AmazonEKS_EBS_CSI_DriverRole \
+  --region ap-southeast-2
+
+#Creeate a gp3 storageclass in cluster
+
+
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3-sql-storage
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+parameters:
+  type: gp3
+  fsType: ext4
+  encrypted: "true"
+
+kubectl get storageclass
